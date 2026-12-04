@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta name="color-scheme" content="light">
+
+    <title>FastAPI Streaming Agent</title>
+
+    <link
+        rel="icon"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M35 8L15 36h15l-1 20 20-29H34z' fill='white'/%3E%3C/svg%3E"
+    >
+
+    <link
+        rel="stylesheet"
+        href="/static/vendor/github-dark.min.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="/static/style.css"
+    >
+</head>
+
+<body>
+
+<main class="container">
+
+    <header class="header">
+
+        <div class="header-content">
+
+            <div class="eyebrow">
+                AI AGENT / STREAMING API
+            </div>
+
+            <h1>FastAPI Streaming Agent</h1>
+
+            <p>
+                Real-time language model responses,
+                tool execution and incremental SSE events.
+            </p>
+
+            <div class="technology-tags">
+
+                <span>FastAPI</span>
+                <span>LangGraph</span>
+                <span>StreamingResponse</span>
+                <span>SSE</span>
+                <span>Async I/O</span>
+
+            </div>
+
+        </div>
+
+        <a
+            class="docs-link"
+            href="/docs"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            API Documentation ↗
+        </a>
+
+    </header>
+
+    <section class="panel settings">
+
+        <div class="field">
+
+            <label for="mode">
+                Agent Mode
+            </label>
+
+            <select id="mode">
+
+                <option value="offline">
+                    Offline — No API Key Required
+                </option>
+
+                <option value="live">
+                    Live — Real LLM
+                </option>
+
+            </select>
+
+        </div>
+
+        <div class="field">
+
+            <label for="speed">
+                Offline Streaming Speed
+            </label>
+
+            <select id="speed">
+
+                <option value="10">
+                    Fast — 10 ms
+                </option>
+
+                <option value="40" selected>
+                    Normal — 40 ms
+                </option>
+
+                <option value="100">
+                    Slow — 100 ms
+                </option>
+
+            </select>
+
+        </div>
+
+    </section>
+
+    <section class="panel input-panel">
+
+        <label for="message">
+            Your Message
+        </label>
+
+        <textarea
+            id="message"
+            maxlength="4000"
+            placeholder="Ask a question or request a tool..."
+        >Explain how FastAPI streaming works.</textarea>
+
+        <div class="examples">
+
+            <button
+                class="example"
+                data-message="Explain how FastAPI streaming works."
+            >
+                Text Streaming
+            </button>
+
+            <button
+                class="example"
+                data-message="Create an image design brief for a sportswear poster."
+            >
+                Tool Calling
+            </button>
+
+            <button
+                class="example"
+                data-message="请介绍一下 FastAPI 流式响应的工作原理。"
+            >
+                Chinese Text
+            </button>
+
+            <button
+                class="example"
+                data-message="请使用 Markdown 标题、表格和 Python 代码块介绍 FastAPI StreamingResponse。"
+            >
+                Markdown Preview
+            </button>
+
+        </div>
+
+        <div class="controls">
+
+            <button
+                id="sendButton"
+                class="primary"
+            >
+                Start Streaming
+            </button>
+
+            <button
+                id="stopButton"
+                class="secondary danger"
+                disabled
+            >
+                Stop
+            </button>
+
+            <button
+                id="clearButton"
+                class="secondary"
+            >
+                Clear
+            </button>
+
+            <span class="keyboard-hint">
+                Ctrl + Enter to send
+            </span>
+
+        </div>
+
+    </section>
+
+    <section class="metrics">
+
+        <div class="metric">
+
+            <span>First Text</span>
+
+            <strong id="firstToken">--</strong>
+
+            <small>First visible text latency</small>
+
+        </div>
+
+        <div class="metric">
+
+            <span>Elapsed Time</span>
+
+            <strong id="elapsed">0.00s</strong>
+
+            <small>Total request duration</small>
+
+        </div>
+
+        <div class="metric">
+
+            <span>Characters</span>
+
+            <strong id="characters">0</strong>
+
+            <small>Generated text length</small>
+
+        </div>
+
+        <div class="metric">
+
+            <span>SSE Events</span>
+
+            <strong id="events">0</strong>
+
+            <small>Received event count</small>
+
+        </div>
+
+    </section>
+
+    <div class="workspace">
+
+        <section class="panel response-panel">
+
+            <div class="panel-header">
+
+                <div>
+
+                    <h2>Agent Response</h2>
+
+                    <p class="panel-description">
+                        Real-time Markdown output
+                    </p>
+
+                </div>
+
+                <div class="response-actions">
+
+                    <span
+                        id="status"
+                        class="status"
+                        role="status"
+                        aria-live="polite"
+                    >
+                        Ready
+                    </span>
+
+                    <button
+                        id="copyButton"
+                        class="secondary small-button"
+                        disabled
+                    >
+                        Copy
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div
+                id="responseScroll"
+                class="response-scroll"
+            >
+
+                <div
+                    id="output"
+                    class="output markdown-body"
+                ></div>
+
+                <span
+                    id="streamCursor"
+                    class="stream-cursor"
+                    hidden
+                    aria-hidden="true"
+                ></span>
+
+            </div>
+
+            <div class="response-footer">
+
+                <label class="checkbox-label">
+
+                    <input
+                        type="checkbox"
+                        id="autoScroll"
+                        checked
+                    >
+
+                    Auto-scroll
+
+                </label>
+
+                <span id="renderMode">
+                    Markdown rendering
+                </span>
+
+            </div>
+
+        </section>
+
+        <aside class="sidebar">
+
+            <section class="panel tool-panel">
+
+                <div class="panel-header">
+
+                    <h2>Tool Execution</h2>
+
+                    <span
+                        id="toolCount"
+                        class="counter"
+                    >
+                        0
+                    </span>
+
+                </div>
+
+                <div id="toolOutput">
+
+                    <p class="placeholder">
+                        No tools called yet.
+                    </p>
+
+                </div>
+
+            </section>
+
+            <section class="panel event-panel">
+
+                <div class="panel-header">
+
+                    <div>
+
+                        <h2>Raw SSE Stream</h2>
+
+                        <p class="panel-description">
+                            Latest 2,000 events
+                        </p>
+
+                    </div>
+
+                    <span class="developer-tag">
+                        Developer
+                    </span>
+
+                </div>
+
+                <pre id="eventLog"></pre>
+
+            </section>
+
+        </aside>
+
+    </div>
+
+    <footer>
+
+        <span>
+            FastAPI · LangGraph · SSE · Markdown
+        </span>
+
+        <span>
+            FastAPI Streaming API
+        </span>
+
+    </footer>
+
+</main>
+
+<script
+    src="/static/vendor/marked.umd.js"
+    defer
+></script>
+
+<script
+    src="/static/vendor/purify.min.js"
+    defer
+></script>
+
+<script
+    src="/static/vendor/highlight.min.js"
+    defer
+></script>
+
+<script
+    src="/static/app.js"
+    defer
+></script>
+
+</body>
+
+</html>
