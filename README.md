@@ -1,9 +1,11 @@
 # FastAPI Streaming Agent
 
+## Overview
+
 An SSE example that streams text and tool events from `POST /api/chat`.
 Offline mode uses local examples and runs without an API key.
 
-## Quick start
+## Installation
 
 Use Python 3.12. Open a terminal in the extracted `fastapi-streaming` folder.
 
@@ -11,17 +13,22 @@ Use Python 3.12. Open a terminal in the extracted `fastapi-streaming` folder.
 python -m venv .venv
 $streamingPython = '.\.venv\Scripts\python.exe'
 & $streamingPython -m pip install -r requirements-lock.txt
-& $streamingPython -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 On macOS or Linux, use `./.venv/bin/python` with the same `-m` commands.
 If a Windows-pinned dependency is unavailable, install from `requirements.txt`.
 
+## Usage
+
+```powershell
+& .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
 Open [the streaming interface](http://127.0.0.1:8000/).
 [Swagger UI](http://127.0.0.1:8000/docs) and [ReDoc](http://127.0.0.1:8000/redoc)
 use local assets.
 
-## Verify streaming
+### Verify streaming
 
 With the server running, send this request from another PowerShell terminal.
 
@@ -34,14 +41,7 @@ Expect a `start` event, incremental `delta` events, a `tool_call` for
 This tool generates an image brief. In the browser, **Markdown Preview**
 streams a sample heading, table, and Python code block.
 
-```powershell
-& .\.venv\Scripts\python.exe -m pytest -q
-```
-
-Tests cover request validation, incremental SSE delivery, disconnect cleanup,
-and local documentation assets.
-
-## Live mode
+### Live mode
 
 If `.env` does not exist, copy `.env.example` to `.env`. Set a key and a model
 that supports streaming and tool calls. Restart the server and select **Live**.
@@ -53,3 +53,13 @@ that supports streaming and tool calls. Restart the server and select **Live**.
 
 Keep credentials in your local `.env`. Missing, blank, or invalid
 `RECURSION_LIMIT` falls back to `25`. Invalid nonblank values log a warning.
+
+## Contributing
+
+Include a reproduction for changes to SSE events or cancellation. Before
+submitting a pull request, run `python -m pytest -q` in the virtual environment.
+
+## License
+
+No repository-wide code license is declared. Bundled libraries retain their
+upstream licenses. [Third-party licenses](static/vendor/licenses/)
