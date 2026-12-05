@@ -1,7 +1,32 @@
+import logging
 import os
 from pathlib import Path
 
 from dotenv import load_dotenv
+
+
+logger = logging.getLogger(__name__)
+DEFAULT_RECURSION_LIMIT = 25
+
+
+def _load_recursion_limit() -> int:
+    setting = os.getenv("RECURSION_LIMIT", "").strip()
+    if not setting:
+        return DEFAULT_RECURSION_LIMIT
+
+    try:
+        limit = int(setting)
+    except ValueError:
+        pass
+    else:
+        if limit > 0:
+            return limit
+
+    logger.warning(
+        "RECURSION_LIMIT must be a positive integer. Using %d.",
+        DEFAULT_RECURSION_LIMIT,
+    )
+    return DEFAULT_RECURSION_LIMIT
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -23,12 +48,7 @@ LLM_PROVIDER = os.getenv(
     "volcano",
 )
 
-RECURSION_LIMIT = int(
-    os.getenv(
-        "RECURSION_LIMIT",
-        "25",
-    )
-)
+RECURSION_LIMIT = _load_recursion_limit()
 
 MAX_HISTORY_MESSAGES = 20
 
