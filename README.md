@@ -1,18 +1,14 @@
-# FastAPI Streaming Agent
+# FastAPI 流式智能体演示
 
-## Overview
+## 项目概览
 
-An SSE example that streams text and tool events from `POST /api/chat`.
-Offline mode uses local examples and runs without an API key.
+`POST /api/chat` 通过服务器发送事件（SSE）逐步返回文本和工具事件。离线模式运行本地示例，无需 API 密钥。
 
-The sample has two parts. FastAPI validates requests and sends the response
-as Server-Sent Events (SSE). The browser reads those events and updates the
-conversation as text arrives. Live mode connects the same stream processor
-to a configured chat model.
+FastAPI 校验请求并发送 SSE 响应。浏览器读取事件，随着文本到达更新对话。在线模式将同一个流处理器连接到配置好的对话模型。
 
-## Installation
+## 安装
 
-Use Python 3.12. Open a terminal in the extracted `fastapi-streaming` folder.
+使用 Python 3.12，在解压后的 `fastapi-streaming` 目录打开终端。
 
 ```powershell
 python -m venv .venv
@@ -20,131 +16,116 @@ $streamingPython = '.\.venv\Scripts\python.exe'
 & $streamingPython -m pip install -r requirements-lock.txt
 ```
 
-On macOS or Linux, use `./.venv/bin/python` with the same `-m` commands.
-If a Windows-pinned dependency is unavailable, install from `requirements.txt`.
+在 macOS 或 Linux 上，用 `./.venv/bin/python` 执行相同的 `-m` 命令。如果某个在 Windows 上锁定的依赖不可用，请从 `requirements.txt` 安装。
 
-## Usage
+## 使用方法
 
 ```powershell
 & .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open [the streaming interface](http://127.0.0.1:8000/).
-[Swagger UI](http://127.0.0.1:8000/docs) and [ReDoc](http://127.0.0.1:8000/redoc)
-use local assets.
+打开[流式演示界面](http://127.0.0.1:8000/)。[Swagger UI](http://127.0.0.1:8000/docs) 和 [ReDoc](http://127.0.0.1:8000/redoc) 使用本地资源。
 
-### Verify streaming
+### 验证流式传输
 
-With the server running, send this request from another PowerShell terminal.
+服务器启动后，在另一个 PowerShell 终端发送以下请求。
 
 ```powershell
 '{"message":"Create an image brief for a sportswear poster.","mode":"offline","delay_ms":40}' | curl.exe -N -X POST "http://127.0.0.1:8000/api/chat" -H "Content-Type: application/json" --data-binary "@-"
 ```
 
-Expect a `start` event, incremental `delta` events, a `tool_call` for
-`create_image_brief`, its matching `tool_result`, and a final `data: [DONE]`.
-This tool generates an image brief. In the browser, **Markdown Preview**
-streams a sample heading, table, and Python code block.
+正常响应会先发出 `start` 事件，然后逐段发出 `delta` 事件、`create_image_brief` 的 `tool_call` 及其对应的 `tool_result`，最后发出 `data: [DONE]`。该工具生成图片设计简报。在浏览器中，点击 **Markdown Preview** 可查看逐步输出的示例标题、表格和 Python 代码块。
 
-### Live mode
+### 在线模式
 
-If `.env` does not exist, copy `.env.example` to `.env`. Set a key and a model
-that supports streaming and tool calls. Restart the server and select **Live**.
+如果 `.env` 不存在，将 `.env.example` 复制为 `.env`。设置 API 密钥和支持流式响应与工具调用的模型。重启服务器，在界面中选择 **Live**。
 
-| Provider | Configuration |
+| 服务商 | 配置 |
 | --- | --- |
-| Volcano Engine | `LLM_PROVIDER=volcano`, `VOLCANO_API_KEY`, `VOLCANO_MODEL_NAME` |
-| SiliconFlow | `LLM_PROVIDER=siliconflow`, `OPENAI_API_KEY`, `MODEL_NAME` |
+| 火山引擎 | `LLM_PROVIDER=volcano`、`VOLCANO_API_KEY`、`VOLCANO_MODEL_NAME` |
+| 硅基流动 | `LLM_PROVIDER=siliconflow`、`OPENAI_API_KEY`、`MODEL_NAME` |
 
-Keep credentials in your local `.env`. Missing, blank, or invalid
-`RECURSION_LIMIT` falls back to `25`. Invalid nonblank values log a warning.
+凭据保存在本地 `.env`。`RECURSION_LIMIT` 缺失、留空或值无效时，程序使用默认值 `25`。无效且非空的值会记录警告。
 
-## Project layout
+## 项目结构
 
-| Path | Purpose |
+| 路径 | 用途 |
 | --- | --- |
-| `app/main.py` | FastAPI app, health route, local API documentation |
-| `app/routers/chat.py` | `POST /api/chat` endpoint |
-| `app/schemas.py` | Request validation and field limits |
-| `app/services/agent_service.py` | Offline or live agent selection and stream lifecycle |
-| `app/services/stream_processor.py` | Converts model updates into browser events |
-| `app/llm/` | Volcano Engine and SiliconFlow provider setup |
-| `app/tools/local_tools.py` | Local image brief and project information tools |
-| `static/` | Browser interface and locally bundled documentation assets |
-| `tests/` | API, configuration, SSE, and static documentation checks |
+| `app/main.py` | FastAPI 应用、健康检查路由和本地 API 文档 |
+| `app/routers/chat.py` | `POST /api/chat` 接口 |
+| `app/schemas.py` | 请求校验和字段限制 |
+| `app/services/agent_service.py` | 选择离线或在线智能体，并管理响应流的生命周期 |
+| `app/services/stream_processor.py` | 将模型更新转换为浏览器事件 |
+| `app/llm/` | 火山引擎和硅基流动的服务商配置 |
+| `app/tools/local_tools.py` | 本地图片简报和项目信息工具 |
+| `static/` | 浏览器界面和随附的本地文档资源 |
+| `tests/` | API、配置、SSE 及静态文档检查 |
 
-## API reference
+## API 参考
 
 ### `GET /api/health`
 
-Returns the service status, application version, and supported modes. This
-route can confirm that the server is responding before you try a chat request.
+返回服务状态、应用版本及支持的模式。发送对话请求前，可用此路由确认服务正在响应。
 
 ### `POST /api/chat`
 
-Send a JSON object. The `message` field is required. Previous messages are
-optional and are sent as context for the current response.
+发送 JSON 对象。`message` 为必填字段。历史消息可选，用作当前回答的上下文。
 
-| Field | Type | Default | Constraint |
+| 字段 | 类型 | 默认值 | 限制 |
 | --- | --- | --- | --- |
-| `message` | string | required | 1 to 4,000 characters after trimming |
-| `messages` | array | `[]` | Up to 20 user or assistant messages |
-| `session_id` | string or null | generated | Up to 100 characters |
-| `mode` | `offline` or `live` | `offline` | Any other value is rejected |
-| `delay_ms` | integer | `40` | 0 to 500 milliseconds per offline chunk |
+| `message` | 字符串 | 必填 | 去掉首尾空白后为 1 到 4,000 个字符 |
+| `messages` | 数组 | `[]` | 最多 20 条用户或助手消息 |
+| `session_id` | 字符串或 null | 自动生成 | 最多 100 个字符 |
+| `mode` | `offline` 或 `live` | `offline` | 其他值会被拒绝 |
+| `delay_ms` | 整数 | `40` | 每段离线输出之间间隔 0 到 500 毫秒 |
 
-The response uses the `text/event-stream` content type. Each event is a JSON
-object preceded by `data:` and followed by a blank line. A stream ends with
-`data: [DONE]`.
+响应的媒体类型为 `text/event-stream`。每个事件以 `data:` 开头，接一个 JSON 对象，再以空行结尾。响应流以 `data: [DONE]` 结束。
 
-| Event type | Meaning |
+| 事件类型 | 含义 |
 | --- | --- |
-| `start` | The stream started and includes its session ID and mode |
-| `delta` | A text fragment to append to the current assistant message |
-| `tool_call` | The agent is invoking a named tool |
-| `tool_result` | The local tool returned a result |
-| `error` | The stream failed and the client should show a generic error |
+| `start` | 响应流已启动，包含会话 ID 和运行模式 |
+| `delta` | 要追加到当前助手消息的文本片段 |
+| `tool_call` | 智能体正在调用指定工具 |
+| `tool_result` | 本地工具返回 `tool_call_id`、`content` 和 `status` |
+| `error` | 流式响应失败，客户端应显示通用错误信息 |
 
-The event stream may contain multiple `delta` events. Join their `content`
-values in order to display the complete assistant text. Tool events may appear
-between text fragments.
+一条响应可包含多个 `delta` 事件。按顺序拼接各事件的 `content` 即可显示完整回答。工具事件可能出现在文本片段之间。
 
-## Troubleshooting
+## 故障排查
 
-- Live mode fails: check the provider, credential, base URL, and model ID.
-- Output does not stream in a terminal: use curl.exe with the -N option.
-- The browser cannot connect: confirm Uvicorn is running at the displayed address.
-- A request is rejected: check required fields, limits, and the selected mode.
-- A stream ends with an error: use its session ID to find the server log entry.
+- 在线模式失败时，检查服务商、凭据、基础 URL 和模型 ID。
+- 若终端没有逐段显示响应，请为 `curl.exe` 添加 `-N` 参数。
+- 若浏览器无法连接，请确认 Uvicorn 正在界面显示的地址运行。
+- 请求被拒绝时，检查必填字段、取值限制和所选模式。
+- 响应流以错误结束时，可按会话 ID 查找服务器日志。
 
-Offline mode demonstrates event handling without a provider request.
+离线模式会在本地演示事件处理，无需请求服务商。
 
+## 本地演示步骤
 
-## Step by step local walkthrough
+- 在项目目录安装已锁定版本的依赖。
+- 启动 Uvicorn，等待终端显示本机地址。
+- 用浏览器打开该地址。
+- 先选择 **Offline**，无需配置服务商密钥。
+- 发送一条简短提示词，观察文本分段到达。
+- 试着让工具生成图片简报，查看工具事件。
+- 点击 **Stop** 取消正在运行的请求。
+- 点击 **Clear** 清空界面上的对话。
+- 试用 Markdown 样例，查看格式化输出。
+- 配置服务商后再选择 **Live**。
+- 使用网页时请保持服务器终端开启。
+- 在该终端按 `Ctrl+C` 可停止 Uvicorn。
+- 默认端口被占用时可换用其他端口。
+- 更改环境配置后请重新启动进程。
+- 离线输出用于演示流程，无法衡量模型质量。
 
-- Install the pinned dependencies from the project folder.
-- Start Uvicorn and wait for the localhost address.
-- Open the browser interface at the displayed address.
-- Begin with Offline mode so no provider key is needed.
-- Send a short prompt and observe text arriving in pieces.
-- Try an image brief prompt to inspect tool events.
-- Use Stop to cancel a request that is still running.
-- Use Clear to reset the visible conversation.
-- Try the Markdown sample to inspect formatted output.
-- Select Live only after configuring a provider.
-- Keep the server terminal open while using the page.
-- Press Ctrl+C in that terminal to stop Uvicorn.
-- Use another port if the default port is already occupied.
-- Restart the process after changing environment settings.
-- Offline output is illustrative and does not measure model quality.
+## 请求和响应参考
 
-## Request and response reference
+### 请求体示例
 
-### Request body example
+以下请求使用离线模式，无需服务商密钥。
 
-The following body runs without a provider key because it selects Offline mode.
-
-\x60\x60\x60json
+```json
 {
   "message": "Create an image brief for a sportswear poster.",
   "messages": [],
@@ -152,54 +133,47 @@ The following body runs without a provider key because it selects Offline mode.
   "mode": "offline",
   "delay_ms": 40
 }
-\x60\x60\x60
+```
 
-### Field-by-field request guidance
+### 请求字段说明
 
-- message contains the current user input.
-- The request trims leading and trailing whitespace from message.
-- A blank message is rejected during request validation.
-- messages contains earlier user and assistant text.
-- Each history item has a role and a content string.
-- The accepted history roles are user and assistant.
-- The history list has a maximum of twenty items.
-- A history message cannot exceed the configured text length.
-- session_id is optional and may be omitted.
-- The server creates an identifier when the request has no session ID.
-- A supplied session ID is a correlation value for logging and display.
-- mode chooses Offline or Live processing.
-- Offline is the default mode in the request schema.
-- delay_ms controls pacing for the local Offline stream.
-- Live mode does not use the Offline delay setting.
-- Values outside the delay range are rejected before streaming.
-- Unknown JSON fields follow Pydantic's model behavior.
-- A validation error is returned before an SSE response begins.
-- The request is sent as JSON with the application/json content type.
-- The current interface constructs the body from its visible controls.
+- `message` 是用户当前输入，校验时会去掉首尾空白。
+- 空白消息会在校验阶段被拒绝。
+- `messages` 保存此前的用户和助手文本。每条记录包含角色和文本内容。
+- 历史消息的角色只能是 `user` 或 `assistant`，最多 20 条。
+- 历史消息的长度不能超过配置上限。
+- `session_id` 可省略。未提供时由服务器生成。
+- 客户端指定的会话 ID 用于关联日志和界面显示。
+- `mode` 选择离线或在线处理，请求默认使用离线模式。
+- `delay_ms` 控制本地离线流的输出节奏。在线模式不使用这个设置。
+- 超出时延限制的值会在流开始前被拒绝。
+- 未知 JSON 字段由 Pydantic 按模型配置处理。
+- 校验失败会在 SSE 响应开始前返回。
+- 请求用 JSON 编码，媒体类型为 `application/json`。
+- 当前界面根据可见控件构造请求体。
 
-### Validation examples
+### 校验示例
 
-| Example input | Expected handling |
+| 示例输入 | 预期处理 |
 | --- | --- |
-| A nonempty message and Offline mode | Start an Offline stream |
-| A nonempty message and Live mode | Try the configured model provider |
-| A message containing only spaces | Reject the request |
-| An absent message field | Reject the request |
-| A message longer than 4,000 characters | Reject the request |
-| More than twenty history items | Reject the request |
-| A history role other than user or assistant | Reject the request |
-| A delay of zero | Accept an immediate Offline stream |
-| A negative delay | Reject the request |
-| A delay greater than 500 | Reject the request |
-| An unknown mode string | Reject the request |
-| A session ID longer than one hundred characters | Reject the request |
+| 非空消息，选择离线模式 | 启动离线流 |
+| 非空消息，选择在线模式 | 尝试调用已配置的模型服务商 |
+| 消息仅包含空格 | 拒绝请求 |
+| 缺少 `message` 字段 | 拒绝请求 |
+| 消息超过 4,000 个字符 | 拒绝请求 |
+| 历史消息超过 20 条 | 拒绝请求 |
+| 历史消息角色超出 `user` 和 `assistant` | 拒绝请求 |
+| 时延为零 | 接受无延迟的离线流 |
+| 时延为负数 | 拒绝请求 |
+| 时延超过 500 | 拒绝请求 |
+| 无法识别的模式字符串 | 拒绝请求 |
+| 会话 ID 超过 100 个字符 | 拒绝请求 |
 
-### Example of a validation response
+### 校验响应示例
 
-FastAPI returns a normal validation response when a request body is invalid.
-The server has not opened a successful event stream in this case.
+请求体无效时，FastAPI 返回校验响应，此时服务器尚未开启事件流。
 
-\x60\x60\x60json
+```json
 {
   "detail": [
     {
@@ -209,190 +183,166 @@ The server has not opened a successful event stream in this case.
     }
   ]
 }
-\x60\x60\x60
+```
 
-Field names and error details are generated by the installed FastAPI and
-Pydantic versions. Check the response returned by the local server when
-writing a client that depends on validation details.
+字段和报错细节取决于所安装的 FastAPI 和 Pydantic 版本。客户端若依赖这些细节，请检查本地服务实际返回的响应。
 
-## Reading the SSE stream
+## 读取 SSE 流
 
-The response media type is text/event-stream. Events are sent as data records
-separated by a blank line. The JSON event type identifies how the browser
-should handle each record.
+响应媒体类型为 `text/event-stream`。各数据记录之间以空行分隔。浏览器按 JSON 中的事件类型选择处理方式。
 
-### Example start record
+### 启动事件示例
 
-\x60\x60\x60text
+```text
 data: {"type":"start","session_id":"local-session","mode":"offline"}
 
-\x60\x60\x60
+```
 
-### Example text record
+### 文本事件示例
 
-\x60\x60\x60text
+```text
 data: {"type":"delta","content":"A response fragment"}
 
-\x60\x60\x60
+```
 
-### Example tool call record
+### 工具调用事件示例
 
-\x60\x60\x60text
+```text
 data: {"type":"tool_call","id":"call-1","name":"create_image_brief","arguments":{"prompt":"A poster","style":"minimalist"}}
 
-\x60\x60\x60
+```
 
-### Example tool result record
+### 工具结果事件示例
 
-\x60\x60\x60text
-data: {"type":"tool_result","name":"create_image_brief","content":"{\"status\":\"success\"}"}
+```text
+data: {"type":"tool_result","tool_call_id":"call-1","content":"{\"status\":\"success\"}","status":"success"}
 
-\x60\x60\x60
+```
 
-### Example error and completion records
+结果中的 `tool_call_id` 与对应的 `tool_call.id` 一致。顶层 `status` 的值为 `success` 或 `error`。
 
-\x60\x60\x60text
+### 错误与结束标记示例
+
+```text
 data: {"type":"error","error":"Agent streaming failed. Check server configuration and logs."}
 
 data: [DONE]
 
-\x60\x60\x60
+```
 
-The examples illustrate event shapes. Identifiers, fragments, and full tool
-arguments vary between calls. Clients should branch on type and tolerate
-multiple text fragments and tool records in one response.
+示例展示事件结构。标识符、文本片段和完整工具参数会随调用而变化。客户端应按事件类型处理，并支持一条响应包含多段文本和多条工具记录。
 
-### Client handling checklist
+### 客户端处理检查项
 
-- Read the response body as a byte stream.
-- Decode bytes incrementally as UTF-8.
-- Retain an unfinished text suffix between reads.
-- Split records on the SSE blank-line delimiter.
-- Ignore empty records.
-- Remove the data prefix before parsing a JSON event.
-- Treat the plain completion marker separately from JSON.
-- Parse the remaining event data as JSON.
-- Append delta content without inserting extra spaces.
-- Keep tool arguments as structured JSON values.
-- Display error events without exposing local server internals.
-- Stop reading when the completion marker arrives.
-- Close the reader when the user cancels the request.
-- Avoid assuming that each network read contains exactly one event.
-- Avoid assuming that one JSON event corresponds to one model token.
-- Preserve event ordering when updating the user interface.
-- Keep the session identifier available for local troubleshooting.
+- 将响应体作为字节流读取，并按 UTF-8 增量解码。
+- 每次读取后保留最后一段未收完整的文本。
+- 按 SSE 空行分隔符拆分记录，跳过空记录。
+- 解析 JSON 事件前去除 `data:` 前缀。
+- 纯文本结束标记单独判断，其余事件数据按 JSON 解析。
+- 按顺序追加 `delta` 内容，无需插入额外空格。
+- 将工具参数保留为结构化 JSON 值。
+- 显示错误事件时保留服务器内部信息的私密性。
+- 收到结束标记时停止读取。
+- 用户取消请求时关闭读取器。
+- 一次网络读取可能包含部分事件或多个事件。
+- 一个 JSON 事件可能对应零个或多个模型词元。
+- 更新界面时保持事件原有顺序。
+- 保留会话 ID，便于本地排查。
 
-### Browser stream lifecycle
+### 浏览器中的响应流生命周期
 
-- The interface creates an AbortController for an active request.
-- The controller signal is passed to the browser fetch call.
-- Stop aborts the fetch request and closes the active reader.
-- The server observes client disconnect or stream cancellation.
-- The Python stream uses cleanup when iteration ends or is cancelled.
-- The interface disables conflicting controls while the request is active.
-- The Send control becomes available again after completion.
-- The Clear control is disabled while a stream is active.
-- A cancelled stream may not contain the normal completion marker.
-- The browser should still clear its running state after an abort.
-- Cancellation affects the current request rather than deleting old logs.
-- Clearing the interface does not change provider configuration.
+- 界面为正在进行的请求创建 `AbortController`，并将其信号传给浏览器的 `fetch`。
+- 点击 **Stop** 会中止请求并关闭读取器。
+- 服务器感知客户端断开或流被取消。
+- 迭代结束或取消时，Python 响应流执行清理。
+- 请求期间禁用有冲突的控件。请求结束后恢复 **Send**。
+- 响应流运行期间禁用 **Clear**。
+- 取消后可能收不到正常的结束标记。浏览器仍需将界面恢复为空闲状态。
+- 取消当前请求时，已有日志会继续保留。
+- 清空界面时会保留服务商配置。
 
-## Use a browser fetch client
+## 用浏览器 Fetch 接入
 
-The project interface uses Fetch and an AbortController to read the stream.
-A custom client should decode bytes incrementally, preserve incomplete data
-between reads, and split records on the blank-line delimiter.
+项目界面使用 Fetch 和 `AbortController` 读取事件流。自定义客户端需要增量解码字节，在两次读取之间保留未收完整的数据，并按空行分隔记录。
 
-- Parse each data line after a complete SSE record is assembled.
-- Treat the completion marker as a special value.
-- Parse JSON event objects only after removing the data prefix.
-- Append delta content in order without adding extra spaces.
-- Display tool calls separately from assistant prose.
-- Keep the session ID available for troubleshooting.
-- Stop reading if the request is aborted.
-- Do not assume each network read contains one complete event.
-- Do not assume one event equals one model token.
-- Handle malformed JSON and an absent response body.
+- 收齐一条 SSE 记录后再解析数据行。
+- 单独判断结束标记。
+- 去掉 `data:` 前缀后再解析 JSON 事件对象。
+- 按顺序追加 `delta` 内容，无需插入空格。
+- 工具调用和助手正文分开显示。
+- 保留会话 ID，便于排查。
+- 请求中止时停止读取。
+- 一次网络读取可能只获得部分事件，也可能获得多个事件。
+- 一个事件可能对应不同数量的模型词元。
+- 处理 JSON 格式错误和无响应体的情况。
 
-## Provider configuration walkthrough
+## 服务商配置步骤
 
-### Prepare the local environment file
+### 准备本地环境文件
 
-- Copy .env.example to .env in the project root.
-- Choose exactly one provider in LLM_PROVIDER.
-- Set the matching credential for the chosen provider.
-- Verify the base URL expected by the provider account.
-- Verify the model name is available to the account.
-- Keep the credential in the local file or process environment.
-- Do not commit the local .env file to a repository.
-- Restart Uvicorn after changing configuration.
-- Select Live in the browser after the server restarts.
-- Use a short prompt to confirm the first Live call.
+- 在项目根目录将 `.env.example` 复制为 `.env`。
+- 在 `LLM_PROVIDER` 中选择一个服务商，并填写对应凭据。
+- 核对账户所用的基础 URL 和可用模型名称。
+- 将凭据保存在本地文件或进程环境中，避免提交 `.env`。
+- 更改配置后重启 Uvicorn。
+- 重启后在浏览器中选择 **Live**，用一条简短提示词验证首次在线调用。
 
-### Volcano Engine settings
+### 火山引擎设置
 
-- Set LLM_PROVIDER to volcano.
-- Set VOLCANO_API_KEY to a usable Ark API key.
-- Check VOLCANO_BASE_URL for the Ark endpoint used by the account.
-- Set VOLCANO_MODEL_NAME to an accessible model identifier.
-- VOLCANO_THINKING_ENABLED controls the provider thinking option.
-- The provided example starts with thinking disabled.
-- The provider is created when a Live request begins.
-- A missing credential prevents the Live model from being created.
-- The server logs provider errors for local diagnosis.
-- The public stream returns a generic error event on failure.
-- Do not copy the full key into terminal screenshots or issue reports.
+- 将 `LLM_PROVIDER` 设为 `volcano`。
+- 将 `VOLCANO_API_KEY` 设为有效的火山方舟 API 密钥。
+- 确认 `VOLCANO_BASE_URL` 对应当前账户使用的火山方舟端点。
+- 将 `VOLCANO_MODEL_NAME` 设为账户有权访问的模型标识符。
+- `VOLCANO_THINKING_ENABLED` 控制服务商的思考模式。示例默认关闭该模式。
+- 在线请求开始时会创建模型客户端。
+- 缺少凭据时无法创建在线模型。
+- 服务器记录服务商错误，以便本地排查。返回给客户端的流只包含通用错误。
+- 在终端截图或问题报告中遮盖完整密钥。
 
-### SiliconFlow settings
+### 硅基流动设置
 
-- Set LLM_PROVIDER to siliconflow.
-- Set OPENAI_API_KEY to the SiliconFlow API key.
-- Set OPENAI_BASE_URL to the compatible API endpoint.
-- Set MODEL_NAME to a model supported by the account.
-- The provider uses a ChatOpenAI compatible client.
-- The API key variable keeps its OpenAI-compatible naming.
-- The SiliconFlow provider is separate from Volcano configuration.
-- The server log helps distinguish key, endpoint, and model failures.
-- Confirm that the selected model supports streaming.
-- Confirm that tool calls are supported for the intended agent behavior.
+- 将 `LLM_PROVIDER` 设为 `siliconflow`。
+- 将 `OPENAI_API_KEY` 设为硅基流动 API 密钥。
+- 将 `OPENAI_BASE_URL` 设为兼容的 API 端点。
+- 将 `MODEL_NAME` 设为账户支持的模型。
+- 服务商使用与 `ChatOpenAI` 兼容的客户端。密钥变量沿用 OpenAI 兼容命名。
+- 硅基流动和火山引擎分别配置。
+- 从服务器日志区分密钥、端点和模型错误。
+- 确认可用模型支持流式响应，并支持演示所需的工具调用。
 
-### Environment precedence and restart behavior
+### 环境变量优先级和重启
 
-- The application loads .env from the extracted project directory.
-- Existing process environment values take precedence over file values.
-- A terminal session may retain values from an earlier experiment.
-- Open a clean terminal if a stale variable is suspected.
-- Editing .env does not reload an already running process.
-- Stop and restart Uvicorn after environment changes.
-- Keep a private backup of credentials outside the repository.
-- The repository example contains blank credential placeholders.
-- Never replace a real key with a value copied from a public example.
-- Use the provider account dashboard to check access and remaining quota.
+- 应用从解压后的项目目录加载 `.env`。
+- 已存在的进程环境变量优先于文件值。
+- 终端会话可能保留上一次实验的值。怀疑旧变量仍生效时，请打开新终端。
+- 编辑 `.env` 后，停止并重新启动 Uvicorn 以加载改动。
+- 将凭据的私有备份保存在仓库之外。
+- 仓库里的配置示例为凭据预留空值。
+- 公开示例中的值仅作参考，请保留自己的有效密钥。
+- 通过服务商后台检查模型访问权限和剩余额度。
 
-## Extend the local tools
+## 扩展本地工具
 
-The current project exposes a tool that creates a structured image brief and
-another that returns project information. These functions return text results.
-The image brief tool does not create an image file.
+当前项目提供两个工具，分别生成结构化图片设计简报和返回项目信息。两者都返回文本。图片简报工具只生成设计说明。
 
-### Add a local tool
+### 添加本地工具
 
-- Open app/tools/local_tools.py.
-- Define a function with clear argument names and default values.
-- Return a concise result that the agent can explain.
-- Use a predictable JSON representation for structured results.
-- Add the function to the TOOLS collection.
-- Update the agent prompt if the tool needs a routing instruction.
-- Add an Offline example if it should be visible without an API call.
-- Check that the tool name in the stream matches its function name.
-- Keep arguments small enough to display in the interface.
-- Do not put secrets in tool arguments or results.
+- 打开 `app/tools/local_tools.py`。
+- 定义函数，使用清晰的参数名和默认值。
+- 返回便于智能体解释的简洁结果。
+- 用结构固定的 JSON 表示结构化结果。
+- 将函数加入 `TOOLS` 集合。
+- 工具需要专门的调用规则时，更新智能体提示词。
+- 若需要在不调用 API 的情况下展示该工具，请添加离线示例。
+- 检查流中显示的工具名称和函数名是否一致。
+- 让参数保持简洁，便于在界面中查看。
+- 工具参数和结果内应避免放入凭据。
 
-### Example local tool
+### 本地工具示例
 
-This example follows the project's decorator and JSON return pattern.
+以下示例沿用项目的装饰器和 JSON 返回方式。
 
-\x60\x60\x60python
+```python
 import json
 
 from langchain_core.tools import tool
@@ -406,193 +356,183 @@ def summarize_request(topic: str) -> str:
         "summary": f"Local summary request for {topic}"
     }
     return json.dumps(result, ensure_ascii=False)
-\x60\x60\x60
+```
 
-Register the function in the tools list before expecting the Live agent to use
-it. The example is illustrative and does not modify the extracted project.
+要让在线智能体使用示例函数，需要先把函数注册到工具列表。示例本身仅用于说明用法。
 
-### Keep tool events understandable
+### 工具事件的展示
 
-- A tool call has an identifier that pairs it with a result.
-- Tool arguments can arrive incrementally from a model stream.
-- The stream processor buffers argument fragments.
-- The processor emits one complete public tool call event.
-- Duplicate fragments should not create duplicate visible calls.
-- The interface displays arguments as a structured tool card.
-- The tool result is shown separately from assistant prose.
-- A tool call does not guarantee that an external action happened.
-- Explain the result in ordinary assistant text after the tool returns.
-- Avoid making a tool name the only description of its effect.
+- 工具调用带有标识符，用于关联调用和结果。
+- 模型流可能逐片段发送工具参数。流处理器会缓存片段，拼出一条完整的工具调用事件。
+- 重复的片段不应产生重复显示的调用。
+- 界面以结构化工具卡片显示参数。
+- 工具结果单独显示，不混入助手正文。
+- 仅收到工具调用事件，无法确认任何外部操作已经完成。
+- 工具返回后，用普通助手文本解释结果。
+- 描述工具作用时，请提供工具名称之外的信息。
 
-## Customize the user interface
+## 自定义界面
 
-### Prompt samples
+### 示例提示词
 
-- Sample prompts are buttons in the static interface.
-- A sample prompt fills or sends a known local example.
-- Keep examples short enough to inspect during a quick demo.
-- Use an image or poster prompt to see the local tool example.
-- Use a Markdown request to inspect headings, tables, and code blocks.
-- Use a project question to inspect the project information tool.
-- The Offline agent uses keyword matching for illustrative tool routing.
-- Offline routing is deterministic example logic rather than model reasoning.
-- Live routing depends on the selected model and system prompt.
+- 示例提示词以按钮形式出现在静态界面中。
+- 点击可填入或发送预设的本地示例。
+- 示例宜简短，便于快速演示时查看。
+- 发送图片或海报相关提示词可查看本地工具示例。
+- 发送 Markdown 请求可检查标题、表格和代码块。
+- 提出项目信息相关问题可查看项目信息工具。
+- 离线智能体用确定性的关键词规则演示工具选择。
+- 在线工具选择取决于所选模型和系统提示词。
 
-### Display modes
+### 显示模式
 
-- Markdown rendering requires the bundled Markdown and sanitizer libraries.
-- The interface falls back to plain text if those libraries are unavailable.
-- Markdown output is sanitized before being inserted into the page.
-- The event log is separate from the rendered assistant answer.
-- The tool panel is separate from both the event log and the answer.
-- Response scrolling follows new content when auto-scroll is enabled.
-- Users can inspect earlier output by disabling auto-scroll.
-- The interface limits the displayed event log size.
-- The copy action uses the current assistant response.
-- Clearing the page resets the visible counters and tool cards.
+- Markdown 渲染依赖随附的 Markdown 库和清理库。
+- 如果库不可用，界面回退到纯文本。
+- Markdown 内容在插入页面前会做安全清理。
+- 事件日志与已渲染的助手回答分开显示，工具面板也有独立区域。
+- 开启自动滚动后，界面随新回答向下滚动。
+- 关闭自动滚动可阅读较早的输出。
+- 界面会限制显示的事件日志数量。
+- 复制按钮复制当前助手回答。
+- 清空界面会重置可见计数器并清空工具卡片。
 
-### Basic visual troubleshooting
+### 界面排查
 
-- Confirm that static files load from the same local server.
-- Open the browser developer console for failed asset requests.
-- Reload after restarting the application.
-- Confirm the page URL uses the server port shown by Uvicorn.
-- Markdown output may appear as plain text when vendor assets are absent.
-- A slow first page load may occur while browser assets are cached.
-- Check that a browser extension is not blocking local scripts.
-- Use a private browser window to compare behavior without extensions.
+- 确认静态文件从同一个本地服务器加载。
+- 打开浏览器开发者控制台查看资源加载失败的请求。
+- 应用重启后，重新加载网页。
+- 确认页面 URL 使用的是 Uvicorn 显示的端口。
+- 第三方资源缺失时，Markdown 可能以纯文本显示。
+- 首次加载资源并建立缓存时，页面可能打开较慢。
+- 检查浏览器扩展是否阻止了本地脚本。
+- 用隐私浏览窗口比对关闭扩展后的表现。
 
-## Manual verification guide
+## 手动验证
 
-Use these checks after changing the request schema or stream processor.
+修改请求模型或流处理器后，可执行以下检查。
 
-| Check | Action | Expected result |
+| 检查项 | 操作 | 预期结果 |
 | --- | --- | --- |
-| Server health | Open the health route | JSON reports an ok service status |
-| Home page | Open the root path | Browser interface loads |
-| Offline text | Send a general question | Text deltas arrive before completion |
-| Offline tool | Ask for an image brief | Tool call and tool result are visible |
-| Markdown sample | Request a table and code block | Markdown elements render when assets are available |
-| Empty prompt | Send whitespace only through an API client | Request validation rejects the body |
-| History | Send one prior user message | Current request includes the history |
-| Long history | Send more than the allowed number of items | Request validation rejects the body |
-| Unsupported mode | Send an unrecognized mode | Request validation rejects the body |
-| Live without key | Select Live without a credential | Stream reports a generic error and server logs details |
-| Stop action | Stop during an Offline stream | Browser returns to an idle state |
-| Clear action | Clear after a completed response | Visible messages and counters reset |
-| Health docs | Open Swagger and ReDoc | Locally bundled documentation pages load |
+| 服务器健康状态 | 打开健康检查路由 | JSON 返回服务状态为 `ok` |
+| 首页 | 打开根路径 | 浏览器界面正常加载 |
+| 离线文本 | 发送一个一般性问题 | 结束前陆续收到文本片段 |
+| 离线工具 | 请求生成图片简报 | 可见工具调用和工具结果 |
+| Markdown 示例 | 请求表格和代码块 | 资源可用时正常渲染 Markdown 元素 |
+| 空提示词 | 通过 API 客户端发送纯空白输入 | 请求体校验失败 |
+| 历史消息 | 携带一条历史用户消息 | 当前请求包含该消息 |
+| 历史消息过多 | 发送超过上限的历史条目 | 请求体校验失败 |
+| 模式不受支持 | 发送无法识别的模式值 | 请求体校验失败 |
+| 在线模式缺少密钥 | 在未填凭据时选择 **Live** | 流返回通用错误，服务器记录细节 |
+| 停止 | 在离线流运行期间点击 **Stop** | 浏览器恢复空闲状态 |
+| 清空 | 回答完毕后点击 **Clear** | 清空可见消息并重置计数器 |
+| 接口文档 | 打开 Swagger UI 和 ReDoc | 随附的本地文档页面正常加载 |
 
-These are manual checks. The automated suite remains the source of repeatable
-regression checks for the routes, stream processor, configuration, and assets.
+以上为手动检查。路由、流处理器、配置和静态资源的可重复回归检查可运行自动化测试套件。
 
-## Common integration patterns
+## 常见接入方式
 
-### A browser conversation
+### 浏览器对话
 
-- Keep prior messages in browser state while the page remains open.
-- Include prior user and assistant messages in the next request.
-- Keep the history within the API's maximum size.
-- The server does not create a durable conversation database.
-- A session identifier correlates one stream and its log entries.
-- A session identifier alone does not persist messages.
-- Clear the browser state when starting a separate conversation.
-- Do not include tool result internals as assistant text.
-- Avoid sending messages belonging to a different user session.
+- 页面保持打开期间，历史消息可保存在浏览器状态中。
+- 下一次请求同时发送此前的用户和助手消息，并遵守历史条目上限。
+- 服务端不建立持久的会话数据库。
+- 会话标识符用于关联响应流及其日志，消息历史由客户端另行维护。
+- 开始独立对话时可清空浏览器状态。
+- 助手文本避免混入工具结果内部字段。
+- 发送的历史消息应属于当前用户会话。
 
-### A server-side API consumer
+### 服务端 API 客户端
 
-- Send the same JSON shape accepted by the chat route.
-- Treat the response body as an event stream rather than a JSON document.
-- Keep a timeout suitable for a long-running model call.
-- Handle validation errors before starting stream parsing.
-- Handle cancellation when the calling process exits.
-- Write event logs without storing credentials.
-- Retry only when the caller can safely start a new generation.
-- Do not concatenate multiple sessions into one event parser.
-- Use a new session identifier for unrelated requests.
+- 发送对话路由接受的 JSON 请求。
+- 将响应体按事件流解析。
+- 设置能涵盖较长模型调用的超时时间。
+- 解析响应流之前先处理校验错误。
+- 调用进程退出时，处理请求取消。
+- 写入事件日志时避免保存凭据。
+- 仅在调用方可以安全开始一轮新生成时重试。
+- 每个会话使用独立的事件解析状态。
+- 无关的请求使用新的会话标识符。
 
-### Reverse proxy notes
+### 反向代理
 
-- SSE requires streaming through every hop between the client and server.
-- A proxy can buffer output even when the application sends events promptly.
-- Disable proxy buffering for the chat route when the proxy supports it.
-- Preserve the text/event-stream content type.
-- Avoid response compression settings that delay small chunks.
-- Set an idle timeout that accommodates the model provider response.
-- Forward client disconnects so the application can cancel the stream.
-- The local example does not include a reverse proxy configuration.
-- Test the actual hosting path because local curl behavior can differ.
+- SSE 要求客户端和服务器之间的每一跳都支持流式传输。
+- 应用及时发送事件，代理仍可能缓存输出。
+- 若代理支持，请关闭对话路由的响应缓冲。
+- 保留 `text/event-stream` 媒体类型。
+- 避免使用会延迟小片段输出的响应压缩设置。
+- 设置足以容纳模型服务商响应时间的空闲超时。
+- 将客户端断开传给应用，以便取消响应流。
+- 本地示例不包含反向代理配置。
+- 部署后测试实际访问路径，因为它可能与本地 curl 的表现不同。
 
-## Frequently asked questions
+## 常见问题
 
-### Does Offline mode call a language model?
+### 离线模式会调用语言模型吗？
 
-No. It produces local example output through the shared stream processor.
+离线模式通过共用的流处理器输出本地预设示例。
 
-### Does the image brief tool render a picture?
+### 图片简报工具会生成图片吗？
 
-No. It returns a structured text description.
+工具会返回结构化的文字设计说明。
 
-### Does the session ID save a conversation?
+### 会话 ID 会保存对话吗？
 
-No. It correlates a stream and does not persist message history.
+会话 ID 关联响应流和日志，消息历史需要另行存储。
 
-### Can Live mode use another provider?
+### 在线模式支持哪些服务商？
 
-The project currently includes Volcano Engine and SiliconFlow.
+目前支持火山引擎和硅基流动。
 
-### Why is the server error generic?
+### 为什么客户端只看到通用错误？
 
-Provider responses and stack traces remain in server logs rather than the UI.
+服务商响应和堆栈信息保存在服务器日志中，客户端显示通用错误。
 
-### Why are there multiple delta events?
+### 为什么有多个 `delta` 事件？
 
-The response is emitted incrementally as text becomes available.
+可用的文本片段会陆续发出。
 
-### Why does Stop sometimes omit the final marker?
+### 点击 Stop 后为何有时收不到结束标记？
 
-A cancelled connection may close before a normal completion event is sent.
+连接可能在发送正常结束事件前就因取消而关闭。
 
-### Are Swagger and ReDoc assets fetched from a CDN?
+### Swagger UI 和 ReDoc 是否从 CDN 加载？
 
-The application serves the bundled documentation assets locally.
+应用会从本地提供随附的文档资源。
 
-### Can the API accept more than twenty history messages?
+### API 能接收超过 20 条历史消息吗？
 
-No. The request schema limits the history size.
+请求模型最多接受 20 条历史消息。
 
-### What does a custom tool need?
+### 自定义工具需要满足哪些条件？
 
-It must be registered with the agent and return a result the stream can expose.
+先在智能体中注册工具，并确保其结果可由响应流返回。
 
-### Is the sample ready for public deployment?
+### 可以直接公开部署这个示例吗？
 
-Review authentication, rate limits, secrets, network exposure, and logging first.
+公开部署前，检查身份认证、速率限制、密钥管理、网络暴露和日志记录。
 
-## Change review checklist
+## 变更检查项
 
-- Verify the API request schema and browser body agree.
-- Verify the response content type remains text/event-stream.
-- Verify the start event is emitted before the agent begins.
-- Verify ordinary text still arrives through delta events.
-- Verify tool-call fragments are assembled before emission.
-- Verify a tool result stays paired with its call identifier.
-- Verify errors do not expose provider secrets.
-- Verify the completion marker is emitted for normal completed streams.
-- Verify cancellation closes the stream generator.
-- Verify the browser handles Stop while a request is active.
-- Verify Offline mode still works without a credential.
-- Verify Live mode selects the configured provider.
-- Verify local API documentation assets are reachable.
-- Verify new configuration has a safe default.
-- Verify README examples match actual route behavior.
+- 确认 API 请求模型和浏览器发送的请求体一致。
+- 确认媒体类型仍为 `text/event-stream`。
+- 确认智能体开始执行前发出 `start` 事件。
+- 确认普通文本仍通过 `delta` 事件到达。
+- 确认工具调用片段拼装完成后再发出。
+- 确认工具结果关联正确的调用标识符。
+- 确认错误事件不会暴露服务商凭据。
+- 确认流正常完成时会发出结束标记。
+- 确认取消时会关闭流生成器。
+- 确认浏览器能处理活跃请求期间的 **Stop** 操作。
+- 确认离线模式无需凭据即可运行。
+- 确认在线模式选择配置的服务商。
+- 确认可访问本地 API 文档资源。
+- 确认新增配置具有安全的默认值。
+- 确认 README 中的示例与路由实际行为一致。
 
-## Contributing
+## 参与贡献
 
-Include a reproduction for changes to SSE events or cancellation. Before
-submitting a pull request, run `python -m pytest -q` in the virtual environment.
+改动 SSE 事件或取消逻辑时，请附上复现步骤。提交拉取请求前，在虚拟环境中运行 `python -m pytest -q`。
 
-## License
+## 许可证
 
-No repository-wide code license is declared. Bundled libraries retain their
-upstream licenses. [Third-party licenses](static/vendor/licenses/)
+项目尚未声明统一的代码许可证。随附库继续使用各自的上游许可证。[第三方许可证](static/vendor/licenses/)
